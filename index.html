@@ -8,7 +8,7 @@ button,select{flex:1;min-height:42px;border:1px solid #ccd0d5;border-radius:10px
 #colors button{min-width:0;min-height:34px}#colors .on{outline:3px solid #23272e;outline-offset:2px}label{display:flex;gap:6px;min-height:34px;align-items:center}input{flex:1}
 #gate{margin:auto;text-align:center;max-width:340px}#gate p{margin:10px 0}.hide #tools{display:none}
 </style></head><body><div id="ui">
-<div class="card" id="head"><b id="word">Air Draw: Quick Draw</b><div id="status">Loading… if this stays, check your connection and reload.</div></div>
+<div class="card" id="head"><b id="word">Air Draw: Quick Draw</b><div id="status">Loading… if this stays, check your connection and reload.</div><button id="dbg" style="width:100%;min-height:30px">Diagnostics</button><div id="diag" hidden><pre id="info" style="font:12px monospace;white-space:pre-wrap"></pre></div></div>
 <div id="touch"><div id="gate" class="card"><p id="why">Checking AR support…</p><div class="row"><button id="enter" disabled>Start AR</button></div></div><i id="dot"></i></div>
 <div class="card" id="foot" hidden><button id="bot" style="width:100%">AI guessing is not set up</button><div id="tools">
 <div class="row"><select id="level"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option></select><button id="start">Start game</button><button id="aiBtn">AI setup</button></div>
@@ -41,27 +41,32 @@ Challenges|spiral,cube,heart,arrow,ladder,spider web|maze,knot,chain,domino,fing
 const prompts=data.split('\n').flatMap(l=>{const[cat,...t]=l.split('|');return t.flatMap((w,level)=>w.split(',').map(word=>({word,cat,level})))});
 const say=t=>$('#status').textContent=t;
 // ---- scene
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.domElement.style.cssText='position:fixed;z-index:-1';document.body.append(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"high-performance"});renderer.xr.setFramebufferScaleFactor(.75);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.domElement.style.cssText='position:fixed;z-index:-1';document.body.append(renderer.domElement);
 const scene=new THREE.Scene(), eye=new THREE.PerspectiveCamera(), holder=new THREE.Group(), art=new THREE.Group();holder.matrixAutoUpdate=false;holder.add(art);scene.add(holder);
 const reticle=new THREE.Mesh(new THREE.RingGeometry(.04,.05,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
 // ---- strokes (points are metres, local to art)
 let strokes=[],past=[],future=[],live=null,version=0;const meshes=new Map();
+const ball=new THREE.SphereGeometry(1,6,4), rod=new THREE.CylinderGeometry(1,1,1,5,1,true);
+function drop(s){const m=meshes.get(s);art.remove(m);m.children.forEach(c=>{if(c.geometry!==ball&&c.geometry!==rod)c.geometry.dispose()});m.userData.mat.dispose();meshes.delete(s)}
+function dot(g,q,r){const b=new THREE.Mesh(ball,g.userData.mat);b.position.copy(q);b.scale.setScalar(r);g.add(b)}
+function segment(g,a,b,r){const c=new THREE.Mesh(rod,g.userData.mat),d=b.clone().sub(a),n=d.length();c.position.copy(a).addScaledVector(d,.5);c.scale.set(r,n,r);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.divideScalar(n||1));g.add(c)}
 function sync(){
-  for(const[s,m]of meshes)if(!strokes.includes(s)||s.dirty){art.remove(m);m.traverse(o=>o.geometry?.dispose());m.userData.mat.dispose();meshes.delete(s)}
-  for(const s of strokes)if(!meshes.has(s)){s.dirty=false;const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:s.color,opacity:s.alpha,transparent:s.alpha<1});g.userData.mat=mat;
-    if(s.p.length>1)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(s.p),s.p.length*3,s.r,8),mat));
-    for(const q of[s.p[0],s.p.at(-1)]){const b=new THREE.Mesh(new THREE.SphereGeometry(s.r,8,6),mat);b.position.copy(q);g.add(b)}
+  for(const s of [...meshes.keys()])if(!strokes.includes(s))drop(s);
+  for(const s of strokes){if(meshes.has(s))continue;const g=new THREE.Group();g.userData.mat=new THREE.MeshBasicMaterial({color:s.color,opacity:s.alpha,transparent:s.alpha<1});
+    if(s===live&&s.p.length){s.p.forEach((q,i)=>{dot(g,q,s.r);if(i)segment(g,s.p[i-1],q,s.r)})}
+    else{if(s.p.length>1)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(s.p),Math.min(160,s.p.length*2),s.r,5),g.userData.mat));dot(g,s.p[0],s.r);dot(g,s.p.at(-1),s.r)}
     meshes.set(s,g);art.add(g)}
   version++;
 }
 const commit=()=>{past.push(strokes);if(past.length>30)past.shift();future=[]};
-const end=()=>live=null;
+const end=()=>{const s=live;live=null;if(s?.p&&meshes.has(s)){drop(s);sync()}};
 let color=0, anchor=null, anchorBase=null, needAnchor=null;
 const colors=['#111111','#e53935','#fb8c00','#fdd835','#2e9e4f','#1e66d0','#7e3fbf','#ec4f9c','#ffffff'],names=['Black','Red','Orange','Yellow','Green','Blue','Purple','Pink','White'];
 function draw(w){ // w: world position
   art.updateWorldMatrix(true,false);const p=art.worldToLocal(w.clone());
   if(live!=='draw'&&!live?.p){commit();live={p:[p],color:colors[color],alpha:$('#alpha').value/100,r:$('#size').value/2000};strokes=[...strokes,live];if(!anchor)needAnchor=w.clone();sync()}
-  else if(live.p.at(-1).distanceTo(p)>.008){live.p.push(p);live.dirty=true;sync()}
+  else if(live.p.at(-1).distanceTo(p)>.25){end();draw(w)}
+  else if(live.p.at(-1).distanceTo(p)>.008){const g=meshes.get(live);segment(g,live.p.at(-1),p,live.r);dot(g,p,live.r);live.p.push(p);version++}
 }
 function erase(hit){ // hit: test on a world position
   art.updateWorldMatrix(true,false);let changed=false;
@@ -87,38 +92,56 @@ for(const id of['#head','#foot'])$(id).addEventListener('beforexrselect',e=>e.pr
 // ---- hands, from the WebXR camera image
 let model,binding,src,dst,rb,size='',lastHand=0,seen='',count=0,mode='',pt=null,depth=0,twist=[],cooled=0,fistY=null;
 const off=document.createElement('canvas'),octx=off.getContext('2d');
-async function loadHands(){try{const C='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',v=await import(C+'/vision_bundle.mjs');
-  model=await v.HandLandmarker.createFromOptions(await v.FilesetResolver.forVisionTasks(C+'/wasm'),{runningMode:'VIDEO',numHands:1,baseOptions:{delegate:'CPU',modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'}});say('Hand tracking ready')}
-  catch(e){say('Hand tracking failed to load: '+e.message+'. Touch drawing works.')}}
+let delegate='GPU', frameAt=0, handAt=0, cost=0, pending=null, pbo, misses=0, lastError='';
+async function loadHands(){try{const C='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',v=await import(C+'/vision_bundle.mjs'),files=await v.FilesetResolver.forVisionTasks(C+'/wasm');
+  const make=()=>v.HandLandmarker.createFromOptions(files,{runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4,baseOptions:{delegate,modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'}});
+  try{model=await make()}catch{delegate='CPU';model=await make()}say('Hand tracking ready')}
+  catch(e){fail('Hand tracking failed to load: '+e.message+'. Touch drawing works.')}}
+function fail(t){lastError=t;say(t)}
+addEventListener('error',e=>fail('Error: '+e.message));addEventListener('unhandledrejection',e=>fail('Error: '+(e.reason?.message||e.reason)));
+// starts a copy of the camera image without waiting for the GPU
 function grab(){
-  const gl=renderer.getContext(),tex=binding.getCameraImage(view.camera),W=256,H=Math.round(W*view.camera.height/view.camera.width),old=gl.getParameter(gl.FRAMEBUFFER_BINDING);
-  if(!src){src=gl.createFramebuffer();dst=gl.createFramebuffer();rb=gl.createRenderbuffer()}
-  if(size!==W+'x'+H){size=W+'x'+H;off.width=W;off.height=H;gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,dst);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rb)}
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,src);gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,dst);gl.disable(gl.SCISSOR_TEST);
-  gl.blitFramebuffer(0,0,view.camera.width,view.camera.height,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.LINEAR);
-  const px=new Uint8Array(W*H*4),img=octx.createImageData(W,H);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,dst);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
-  for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);octx.putImageData(img,0,0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,old);renderer.resetState();
+  const gl=renderer.getContext(),target=renderer.getRenderTarget(),tex=binding.getCameraImage(view.camera),W=224,H=Math.round(W*view.camera.height/view.camera.width);
+  if(!src){src=gl.createFramebuffer();dst=gl.createFramebuffer();rb=gl.createRenderbuffer();pbo=gl.createBuffer()}
+  if(size!==W+'x'+H){size=W+'x'+H;off.width=W;off.height=H;gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,dst);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rb);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,W*H*4,gl.STREAM_READ)}
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,src);gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  if(gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)fail('Camera image cannot be read on this device. Use touch drawing.');
+  else{gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,dst);gl.disable(gl.SCISSOR_TEST);gl.blitFramebuffer(0,0,view.camera.width,view.camera.height,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,dst);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,0);
+    pending={W,H,sync:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),projectionMatrix:Float32Array.from(view.projectionMatrix),transform:{matrix:Float32Array.from(view.transform.matrix)}};gl.flush()}
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  renderer.resetState();renderer.setRenderTarget(target); // without this, drawings render off-screen
 }
-function lost(){$('#dot').style.display='none';if(finger===null)end();pt=null;fistY=null;seen=mode='';twist=[]}
+function collect(){
+  const gl=renderer.getContext();if(gl.clientWaitSync(pending.sync,0,0)===gl.TIMEOUT_EXPIRED)return null;
+  const f=pending;pending=null;gl.deleteSync(f.sync);const{W,H}=f,px=new Uint8Array(W*H*4),img=octx.createImageData(W,H);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,px);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);octx.putImageData(img,0,0);frameAt=performance.now();return f;
+}
+function lost(){$('#dot').style.display='none';if(finger===null)end();pt=null;fistY=null;seen=mode='';twist=[];misses=0}
 function hands(t){
-  if(!model||!binding||!view.camera||t-lastHand<90)return;lastHand=t;grab();
-  const l=model.detectForVideo(off,t).landmarks[0];if(!l)return lost();
-  const W=off.width,H=off.height,d=(a,b)=>Math.hypot((l[a].x-l[b].x)*W,(l[a].y-l[b].y)*H);
-  const[i,m,r,p]=[8,12,16,20].map(k=>d(k,0)>d(k-2,0)*1.15);
+  if(!model||!binding||!view.camera)return;
+  if(!pending){if(t-lastHand>=Math.max(70,cost*2.5)){lastHand=t;grab()}return}
+  const f=collect();if(!f)return;
+  const t0=performance.now(),res=model.detectForVideo(off,t0);cost=performance.now()-t0;
+  const l=res.landmarks[0],k=res.worldLandmarks[0];if(!l){if(++misses>2)lost();return}misses=0;handAt=t0;
+  const W=f.W,H=f.H,d=(a,b)=>Math.hypot((l[a].x-l[b].x)*W,(l[a].y-l[b].y)*H);
+  // straight finger = bones on both sides of the middle joint point the same way (works when tilted)
+  const bone=(a,b)=>new THREE.Vector3(k[b].x-k[a].x,k[b].y-k[a].y,k[b].z-k[a].z).normalize();
+  const[i,m,r,p]=[8,12,16,20].map(n=>bone(n-3,n-2).dot(bone(n-2,n))>.55);
   const g=i&&!m&&!r&&!p?'draw':i&&m&&!r&&!p?'erase':!i&&!m&&!r&&!p?'fist':i&&m&&r&&p?'open':'';
-  count=g===seen?count+1:1;seen=g;if(count>=3)mode=g;
+  count=g===seen?count+1:1;seen=g;if(count>=2)mode=g;
   const u=mode==='erase'?(l[8].x+l[12].x)/2:l[8].x,v=mode==='erase'?(l[8].y+l[12].y)/2:l[8].y;
-  const z=Math.min(1.2,Math.max(.2,view.projectionMatrix[5]*.09*H/(2*Math.max(d(0,9),1))));depth=pt?depth+(z-depth)*.25:z;
-  pt=pt?[pt[0]+(u-pt[0])*.6,pt[1]+(v-pt[1])*.6]:[u,v];
+  const z=Math.min(1.2,Math.max(.2,f.projectionMatrix[5]*.09*H/(2*Math.max(d(0,9),d(5,17)*1.2,1))));depth=pt?depth+(z-depth)*.2:z;
+  pt=pt?[pt[0]+(u-pt[0])*.65,pt[1]+(v-pt[1])*.65]:[u,v];
   Object.assign($('#dot').style,{display:'block',left:pt[0]*innerWidth+'px',top:pt[1]*innerHeight+'px'});
   if(mode==='fist'&&g===mode){if(fistY!==null){$('#alpha').value=+$('#alpha').value+(fistY-l[0].y)*250;say('Opacity '+$('#alpha').value+'%')}fistY=l[0].y}else fistY=null;
-  if(mode==='open'&&g===mode){const a=Math.atan2((l[17].y-l[5].y)*H,(l[17].x-l[5].x)*W);twist=[...twist.filter(s=>t-s.t<700),{a,t}];
+  if(mode==='open'&&g===mode){const a=Math.atan2((l[17].y-l[5].y)*H,(l[17].x-l[5].x)*W);twist=[...twist.filter(s=>t-s.t<900),{a,t}];
     if(t>cooled&&twist.some(s=>Math.abs(Math.atan2(Math.sin(a-s.a),Math.cos(a-s.a)))>1.2)){setColor((color+1)%9);say(names[color]);cooled=t+1500;twist=[]}}else twist=[];
-  if(finger!==null)return;
-  if(g!==mode||(mode!=='draw'&&mode!=='erase'))return end();
-  say(mode==='draw'?'Drawing':'Erasing');const w=toWorld(pt[0]*2-1,1-pt[1]*2,depth);
-  if(mode==='draw')draw(w);else{erase(q=>q.distanceTo(w)<.04)}
+  if(finger!==null||g!==mode)return; // one odd frame does not break the line
+  if(mode!=='draw'&&mode!=='erase')return end();
+  const now=view;view=f;const w=toWorld(pt[0]*2-1,1-pt[1]*2,depth);view=now; // pose from when the picture was taken
+  if(mode==='draw')draw(w);else erase(q=>q.distanceTo(w)<.04);
 }
 // ---- session
 let session,hitSource,ref;
@@ -130,15 +153,15 @@ async function enter(){
   const has=f=>session.enabledFeatures?.includes(f)??true;
   if(has('camera-access')){binding=new XRWebGLBinding(session,renderer.getContext());say('Loading hand tracking…');if(!model)loadHands()}else say('Camera frames unavailable, so no hand gestures. Touch drawing works.');
   try{hitSource=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')})}catch{hitSource=null}
-  session.onend=()=>{wipe();playing=false;view=null;binding=null;src=null;size='';lost();$('#gate').hidden=false;$('#foot').hidden=true;document.body.style.background=''};
+  session.onend=()=>{wipe();playing=false;view=null;binding=null;src=null;size='';pending=null;frameAt=handAt=0;session=null;lost();$('#gate').hidden=false;$('#foot').hidden=true;document.body.style.background=''};
   renderer.setAnimationLoop((t,frame)=>{
-    if(!frame)return;const pose=frame.getViewerPose(ref);
-    if(!pose){view=null;lost();say('Tracking lost. Move the phone slowly in a lit, textured room.');return}
+    if(!frame)return;if(live&&live.p&&t-handAt>600&&finger===null)end();const pose=frame.getViewerPose(ref);
+    frames++;if(!pose||pose.emulatedPosition){view=null;lost();say('Tracking lost. Move the phone slowly in a lit, textured room.');return}
     view=pose.views[0];head.copy(view.transform.position);
     const h=hitSource&&frame.getHitTestResults(hitSource)[0];reticle.visible=!!h;if(h)reticle.matrix.fromArray(h.getPose(ref).transform.matrix);
     if(needAnchor&&frame.createAnchor){const a=needAnchor;needAnchor=null;frame.createAnchor(new XRRigidTransform(a),ref).then(x=>anchor=x).catch(()=>{})}
     if(anchor&&frame.trackedAnchors?.has(anchor)){const p=frame.getPose(anchor.anchorSpace,ref);if(p){const m=new THREE.Matrix4().fromArray(p.transform.matrix);anchorBase??=m.clone().invert();holder.matrix.multiplyMatrices(m,anchorBase);holder.matrixWorldNeedsUpdate=true}}
-    try{hands(t)}catch(e){model=null;renderer.resetState();say('Hand tracking stopped: '+e.message)}
+    const target=renderer.getRenderTarget();try{if(session.visibilityState==='visible')hands(t)}catch(e){pending=null;renderer.resetState();renderer.setRenderTarget(target);fail('Hand tracking error: '+e.message)}
     renderer.render(scene,eye);
   });
 }
@@ -146,6 +169,15 @@ $('#enter').onclick=enter;$('#exit').onclick=()=>session.end();
 (async()=>{let ok=false;try{ok=await navigator.xr?.isSessionSupported('immersive-ar')}catch{}
   say(ok?'AR supported':'AR unavailable');$('#enter').disabled=!ok;
   $('#why').textContent=ok?'Tap Start AR and allow camera access. Draw with your free hand in front of the rear camera.':!isSecureContext?'AR needs an HTTPS address, such as GitHub Pages.':'This browser cannot run WebXR AR. Use Chrome on an ARCore-compatible Android phone. iPhone Safari does not support it.'})();
+// ---- diagnostics
+let frames=0;off.style.cssText='width:80px;border:1px solid #888';$('#diag').append(off);
+$('#dbg').onclick=()=>$('#diag').hidden=!$('#diag').hidden;
+setInterval(()=>{const n=performance.now(),fps=frames*2;frames=0;
+  $('#info').textContent=`Camera: ${n-frameAt<1500?'ON':'OFF'}   Hand detected: ${n-handAt<800?'YES':'NO'}
+AR session: ${session?'ACTIVE':'INACTIVE'}   Spatial tracking: ${view?'TRACKING':'LOST'}
+Drawing gesture: ${live?.p?'ACTIVE':'INACTIVE'}   FPS: ${session?fps:'-'}
+Model: ${model?delegate:'not loaded'} ${Math.round(cost)} ms   Gesture: ${mode||'none'}
+${lastError}`},500);
 // ---- tools
 function setColor(i){end();color=i;[...$('#colors').children].forEach((b,j)=>b.className=i===j?'on':'')}
 colors.forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.ariaLabel=names[i];b.onclick=()=>setColor(i);$('#colors').append(b)});setColor(0);
