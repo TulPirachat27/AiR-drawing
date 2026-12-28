@@ -1,291 +1,26 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Air Draw: Quick Draw</title><style>
-*{box-sizing:border-box;margin:0}
-body{height:100dvh;display:flex;flex-direction:column;background:#f3f4f5;color:#23272e;font:15px system-ui,sans-serif;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-header{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 0}
-#cam{flex:1;color:#6b7280;font-size:12px}#time{font-weight:700;font-size:20px}h1{width:100%;font-size:21px}
-.row{display:flex;gap:6px;width:100%;overflow-x:auto;padding:2px 0}
-button,select{min-height:44px;flex:1;border:1px solid #d5d8dc;border-radius:12px;background:#fff;color:inherit;font:inherit;padding:0 8px;white-space:nowrap}
-.on{background:#23272e;color:#fff}
-main{position:relative;flex:1;min-height:0}
-canvas{width:100%;height:100%;background:#fff;border:1px solid #d5d8dc;border-radius:16px;touch-action:none}
-video{position:absolute;top:8px;right:8px;width:84px;border-radius:10px;display:none}
-#dot{position:absolute;width:18px;height:18px;margin:-9px;border:2px solid #23272e;border-radius:50%;display:none;pointer-events:none}
-#toast{position:absolute;top:8px;left:8px;right:100px;pointer-events:none;font-weight:600}
-#bot{position:absolute;left:8px;right:8px;bottom:8px;width:calc(100% - 16px);white-space:pre-line;text-align:left;padding:8px 12px;max-height:50%;overflow:auto}
-#colors button{flex:0 0 36px;min-height:36px;border-radius:50%}#colors .on{outline:3px solid #23272e;outline-offset:-5px}
-label{display:flex;gap:8px;align-items:center;min-height:36px}input{flex:1}
-.hidden footer{display:none}.win{animation:win .6s 2}@keyframes win{50%{background:#c8f0d2}}
-@media(orientation:landscape){body{display:grid;grid-template:auto 1fr/1fr 280px;column-gap:8px}header{grid-column:1/3}header h1{width:auto}.hidden{grid-template-columns:1fr}footer{overflow:auto}footer .row{flex-wrap:wrap}}
-header .row{flex-wrap:wrap}header select,header button{flex:1 0 28%}#colors{gap:3px}#colors button{flex:1 1 0;min-width:0;padding:0}#toast{overflow-wrap:anywhere}
-</style></head><body>
-<header><b>✍︎ Air Draw</b><span id="cam">Camera off</span><span id="time">60</span><span id="score">0 pts</span>
-<h1 id="word">Pick a level and start</h1>
-<div class="row"><select id="level"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option></select><button id="start">Start game</button><button id="camBtn">Camera</button><button id="flip">Flip</button><button id="aiBtn">AI setup</button><button id="hide">Hide tools</button></div></header>
-<main><canvas id="cv"></canvas><video id="video" playsinline muted autoplay></video><i id="dot"></i><div id="toast"></div>
-<button id="bot">Bot is waiting</button></main>
-<footer><div class="row"><button id="pen" class="on">Draw</button><button id="er">Erase</button><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear</button><button id="save">Save</button></div>
-<div id="colors" class="row"></div>
-<label>Size<input id="size" type="range" min="2" max="40" value="7"></label><label>Opacity<input id="alpha" type="range" min="0" max="100" value="100"><output id="pct">100%</output></label></footer>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Air Draw: Quick Draw AR</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font:15px system-ui,sans-serif;color:#23272e;background:#f3f4f5;user-select:none;-webkit-user-select:none}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+.card{background:#fffe;border-radius:14px;padding:8px;position:relative}.row{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+button,select{flex:1;min-height:42px;border:1px solid #ccd0d5;border-radius:10px;background:#fff;color:inherit;font:inherit}.on{background:#23272e;color:#fff}
+#touch{flex:1;touch-action:none;position:relative}#dot{position:fixed;width:18px;height:18px;margin:-9px;border:3px solid #fff;border-radius:50%;display:none;pointer-events:none}
+#colors button{min-width:0;min-height:34px}#colors .on{outline:3px solid #23272e;outline-offset:2px}label{display:flex;gap:6px;min-height:34px;align-items:center}input{flex:1}
+#gate{margin:auto;text-align:center;max-width:340px}#gate p{margin:10px 0}.hide #tools{display:none}
+</style></head><body><div id="ui">
+<div class="card" id="head"><b id="word">Air Draw: Quick Draw</b><div id="status">Loading… if this stays, check your connection and reload.</div></div>
+<div id="touch"><div id="gate" class="card"><p id="why">Checking AR support…</p><div class="row"><button id="enter" disabled>Start AR</button></div></div><i id="dot"></i></div>
+<div class="card" id="foot" hidden><button id="bot" style="width:100%">AI guessing is not set up</button><div id="tools">
+<div class="row"><select id="level"><option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option></select><button id="start">Start game</button><button id="aiBtn">AI setup</button></div>
+<div class="row"><button id="er">Erase</button><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear</button><button id="save">Save</button></div>
+<div class="row"><button id="place">Move drawing</button><button id="rot">Rotate</button><button id="exit">Exit AR</button></div>
+<div class="row" id="colors"></div>
+<label>Thickness<input id="size" type="range" min="2" max="30" value="8"></label><label>Opacity<input id="alpha" type="range" min="0" max="100" value="100"></label><label>Touch depth<input id="depth" type="range" min="20" max="150" value="50"></label></div>
+<div class="row"><button id="hide">Hide tools</button></div></div></div>
 <script type="module">
-// drawing.js
-var cv = document.querySelector("#cv");
-var ctx = cv.getContext("2d");
-var strokes = [];
-var version = 0;
-var past = [];
-var future = [];
-var live = null;
-var queued = false;
-var w = 0;
-var h = 0;
-function render() {
-  if (queued) return;
-  queued = true;
-  requestAnimationFrame(() => {
-    queued = false;
-    ctx.globalAlpha = 1;
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineCap = ctx.lineJoin = "round";
-    for (const s of strokes) {
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = s.size;
-      ctx.globalAlpha = s.alpha;
-      ctx.beginPath();
-      ctx.moveTo(...s.p[0]);
-      for (let i = 1; i < s.p.length; i++) {
-        const [a, b] = s.p[i - 1], [x, y] = s.p[i];
-        ctx.quadraticCurveTo(a, b, (a + x) / 2, (b + y) / 2);
-      }
-      ctx.lineTo(...s.p.at(-1));
-      ctx.stroke();
-    }
-  });
-}
-new ResizeObserver(() => {
-  const nw = cv.clientWidth, nh = cv.clientHeight, d = Math.min(devicePixelRatio, 2);
-  if (w) {
-    const k = Math.min(nw / w, nh / h);
-    const f = (a) => a.map((s) => ({ ...s, size: s.size * k, p: s.p.map(([x, y]) => [x * k, y * k]) }));
-    strokes = f(strokes);
-    past = past.map(f);
-    future = future.map(f);
-  }
-  w = nw;
-  h = nh;
-  cv.width = w * d;
-  cv.height = h * d;
-  ctx.setTransform(d, 0, 0, d, 0, 0);
-  render();
-}).observe(cv);
-var commit = () => {
-  past.push(strokes);
-  if (past.length > 40) past.shift();
-  future = [];
-};
-var changed = () => {
-  version++;
-  render();
-};
-function move(x, y, mode2, style2) {
-  if (live?.mode !== mode2) {
-    end();
-    commit();
-    live = { mode: mode2 };
-    if (mode2 === "draw") {
-      live.s = { ...style2, p: [[x, y]] };
-      strokes = [...strokes, live.s];
-    }
-  }
-  if (mode2 === "draw") {
-    const [a, b] = live.s.p.at(-1);
-    if (Math.hypot(x - a, y - b) > 2) live.s.p.push([x, y]);
-  } else {
-    const r = Math.max(18, style2.size * 1.5);
-    strokes = strokes.flatMap((s) => {
-      const dense = s.p.flatMap(([a, b], i) => {
-        const [c, d] = s.p[i + 1] || [a, b], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 6));
-        return Array.from({ length: n }, (_, j) => [a + (c - a) * j / n, b + (d - b) * j / n]);
-      });
-      const hit = ([a, b]) => Math.hypot(a - x, b - y) < r;
-      if (!dense.some(hit)) return [s];
-      const parts = [[]];
-      for (const q of dense) hit(q) ? parts.push([]) : parts.at(-1).push(q);
-      return parts.filter((p) => p.length > 1).map((p) => ({ ...s, p }));
-    });
-  }
-  changed();
-}
-function end() {
-  if (live) {
-    if (past.at(-1) === strokes) past.pop();
-    live = null;
-  }
-}
-function undo() {
-  end();
-  if (past.length) {
-    future.push(strokes);
-    strokes = past.pop();
-    changed();
-  }
-}
-function redo() {
-  end();
-  if (future.length) {
-    past.push(strokes);
-    strokes = future.pop();
-    changed();
-  }
-}
-function clear() {
-  end();
-  commit();
-  strokes = [];
-  changed();
-}
-function reset() {
-  end();
-  strokes = [];
-  past = [];
-  future = [];
-  changed();
-}
-function snapshot(max, type) {
-  const c = document.createElement("canvas"), k = max / Math.max(cv.width, cv.height);
-  c.width = cv.width * k;
-  c.height = cv.height * k;
-  const x = c.getContext("2d");
-  x.fillStyle = "#fff";
-  x.fillRect(0, 0, c.width, c.height);
-  x.drawImage(cv, 0, 0, c.width, c.height);
-  return c.toDataURL(type, 0.7);
-}
-
-// gestures.js
-var CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-var video = document.querySelector("#video");
-var status = document.querySelector("#cam");
-var model;
-var stream;
-var facing = "user";
-var on = false;
-var raf;
-var lastT = 0;
-var seen = "";
-var count = 0;
-var mode = "";
-var twist = [];
-var cooled = 0;
-var fistY = null;
-var pt = null;
-var cb;
-function init(handlers) {
-  cb = handlers;
-}
-async function start() {
-  stop();
-  on = true;
-  if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) return fail("Camera needs HTTPS and Safari or Chrome.");
-  status.textContent = "Starting camera…";
-  try {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } });
-    if (!on || document.hidden) return s.getTracks().forEach((t) => t.stop());
-    stream?.getTracks().forEach((t) => t.stop());
-    stream = s;
-    video.srcObject = s;
-    video.style.display = "block";
-    video.style.transform = facing === "user" ? "scaleX(-1)" : "";
-    await video.play();
-    if (!model) {
-      status.textContent = "Loading hand tracking…";
-      const v = await import(CDN + "/vision_bundle.mjs");
-      const files = await v.FilesetResolver.forVisionTasks(CDN + "/wasm");
-      model = await v.HandLandmarker.createFromOptions(files, {
-        runningMode: "VIDEO",
-        numHands: 1,
-        baseOptions: { delegate: "GPU", modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" }
-      });
-    }
-    if (!on) return;
-    status.textContent = "Camera on";
-    cancelAnimationFrame(raf);
-    loop();
-  } catch (e) {
-    const why = { NotAllowedError: "Permission denied. Allow camera in browser settings.", NotFoundError: "No camera found.", NotReadableError: "Camera is in use by another app." };
-    fail(why[e.name] || "Camera or tracking failed: " + e.message);
-  }
-}
-function fail(msg) {
-  stop();
-  status.textContent = "Camera off";
-  cb.say(msg + " Touch drawing still works.", 6e3);
-}
-function stop() {
-  on = false;
-  cancelAnimationFrame(raf);
-  stream?.getTracks().forEach((t) => t.stop());
-  stream = null;
-  video.srcObject = null;
-  video.style.display = "none";
-  status.textContent = "Camera off";
-  cb?.lost();
-}
-function flip() {
-  facing = facing === "user" ? "environment" : "user";
-  if (on) start();
-}
-var active = () => on;
-function loop(t = 0) {
-  if (!on) return;
-  raf = requestAnimationFrame(loop);
-  if (t - lastT < 50 || video.readyState < 2) return;
-  lastT = t;
-  const l = model.detectForVideo(video, performance.now()).landmarks[0];
-  if (!l) {
-    pt = null;
-    fistY = null;
-    seen = mode = "";
-    twist = [];
-    return cb.lost();
-  }
-  const ar = video.videoHeight / video.videoWidth;
-  const dist = (a, b) => Math.hypot(l[a].x - l[b].x, (l[a].y - l[b].y) * ar);
-  const [i, m, r, p] = [8, 12, 16, 20].map((k) => dist(k, 0) > dist(k - 2, 0) * 1.15);
-  const g = i && !m && !r && !p ? "draw" : i && m && !r && !p ? "erase" : !i && !m && !r && !p ? "fist" : i && m && r && p ? "open" : "";
-  count = g === seen ? count + 1 : 1;
-  seen = g;
-  if (count >= 3) mode = g;
-  const map = (v) => Math.min(1, Math.max(0, (v - 0.12) / 0.76)), e = mode === "erase";
-  const rx = e ? (l[8].x + l[12].x) / 2 : l[8].x, ry = e ? (l[8].y + l[12].y) / 2 : l[8].y;
-  const x = map(facing === "user" ? 1 - rx : rx), y = map(ry);
-  pt = pt ? [pt[0] + (x - pt[0]) * 0.55, pt[1] + (y - pt[1]) * 0.55] : [x, y];
-  if (mode === "fist" && g === "fist") {
-    if (fistY !== null) cb.opacity((fistY - l[0].y) * 250);
-    fistY = l[0].y;
-  } else fistY = null;
-  if (mode === "open" && g === "open") {
-    const a = Math.atan2((l[17].y - l[5].y) * ar, l[17].x - l[5].x);
-    twist = [...twist.filter((s) => t - s.t < 600), { a, t }];
-    if (t > cooled && twist.some((s) => Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))) > 1.2)) {
-      cb.color();
-      cooled = t + 1500;
-      twist = [];
-    }
-  } else twist = [];
-  cb.hand(pt, g === mode ? mode : "");
-}
-document.addEventListener("visibilitychange", () => {
-  if (!on) return;
-  if (document.hidden) {
-    stop();
-    on = true;
-  } else start();
-});
-
-// prompts.js
-var data = `Animals|cat,dog,fish,snake,pig,rabbit|penguin,crocodile,flamingo,octopus,giraffe,shark|hedgehog,peacock,axolotl,chameleon,platypus,seahorse
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const $=s=>document.querySelector(s), V=()=>new THREE.Vector3();
+const data=`Animals|cat,dog,fish,snake,pig,rabbit|penguin,crocodile,flamingo,octopus,giraffe,shark|hedgehog,peacock,axolotl,chameleon,platypus,seahorse
 Food and drinks|apple,banana,pizza,egg,carrot,ice cream|hamburger,watermelon,pineapple,pancake,croissant,taco|sushi,spaghetti,bubble tea,lasagna,dumpling,pretzel
 Vehicles|car,bus,boat,bicycle,truck,train|helicopter,motorcycle,tractor,submarine,fire truck,ambulance|hovercraft,forklift,monster truck,bulldozer,snowmobile,tank
 Buildings|house,tent,door,window,bridge,stairs|castle,church,lighthouse,windmill,skyscraper,igloo|pyramid,pagoda,colosseum,treehouse,aqueduct,greenhouse
@@ -303,233 +38,148 @@ Transportation|road,wheel,anchor,traffic light,sailboat,stop sign|hot air balloo
 Weird objects|sock,poop,tooth,eyeball,mustache,bone|fish with legs,cat in a box,flying pig,melting ice cream,dog wearing glasses,angry cloud|banana phone,sneezing volcano,toaster with wings,octopus chef,penguin surfing,snail racing car
 Abstract concepts|love,happy,sad,cold,hot,music|dream,idea,speed,silence,anger,luck|time,freedom,gravity,jealousy,infinity,memory
 Challenges|spiral,cube,heart,arrow,ladder,spider web|maze,knot,chain,domino,fingerprint,puzzle piece|optical illusion,reflection,shadow puppet,compass,chess knight,dreamcatcher`;
-var prompts = data.split("\n").flatMap((l) => {
-  const [cat, ...tiers] = l.split("|");
-  return tiers.flatMap((t, level) => t.split(",").map((word) => ({ word, cat, level })));
-});
-
-// app.js
-var $ = (s) => document.querySelector(s);
-var colors = { Black: "#111111", Red: "#e53935", Orange: "#fb8c00", Yellow: "#fdd835", Green: "#2e9e4f", Blue: "#1e66d0", Purple: "#7e3fbf", Pink: "#ec4f9c", White: "#ffffff" };
-var color = 0;
-var erasing = false;
-var toastTimer;
-var pointer = null;
-var style = () => ({ color: Object.values(colors)[color], size: +$("#size").value, alpha: $("#alpha").value / 100 });
-var say = (t, ms = 1500) => {
-  $("#toast").textContent = t;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("#toast").textContent = "", ms);
-};
-function setColor(i) {
-  end();
-  color = i;
-  [...$("#colors").children].forEach((b, j) => b.className = i === j ? "on" : "");
+const prompts=data.split('\n').flatMap(l=>{const[cat,...t]=l.split('|');return t.flatMap((w,level)=>w.split(',').map(word=>({word,cat,level})))});
+const say=t=>$('#status').textContent=t;
+// ---- scene
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.domElement.style.cssText='position:fixed;z-index:-1';document.body.append(renderer.domElement);
+const scene=new THREE.Scene(), eye=new THREE.PerspectiveCamera(), holder=new THREE.Group(), art=new THREE.Group();holder.matrixAutoUpdate=false;holder.add(art);scene.add(holder);
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.04,.05,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+// ---- strokes (points are metres, local to art)
+let strokes=[],past=[],future=[],live=null,version=0;const meshes=new Map();
+function sync(){
+  for(const[s,m]of meshes)if(!strokes.includes(s)||s.dirty){art.remove(m);m.traverse(o=>o.geometry?.dispose());m.userData.mat.dispose();meshes.delete(s)}
+  for(const s of strokes)if(!meshes.has(s)){s.dirty=false;const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:s.color,opacity:s.alpha,transparent:s.alpha<1});g.userData.mat=mat;
+    if(s.p.length>1)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(s.p),s.p.length*3,s.r,8),mat));
+    for(const q of[s.p[0],s.p.at(-1)]){const b=new THREE.Mesh(new THREE.SphereGeometry(s.r,8,6),mat);b.position.copy(q);g.add(b)}
+    meshes.set(s,g);art.add(g)}
+  version++;
 }
-Object.entries(colors).forEach(([name, c], i) => {
-  const b = document.createElement("button");
-  b.style.background = c;
-  b.ariaLabel = name;
-  b.onclick = () => setColor(i);
-  $("#colors").append(b);
-});
-setColor(0);
-function setAlpha(v) {
-  $("#alpha").value = v;
-  $("#pct").textContent = Math.round($("#alpha").value) + "%";
+const commit=()=>{past.push(strokes);if(past.length>30)past.shift();future=[]};
+const end=()=>live=null;
+let color=0, anchor=null, anchorBase=null, needAnchor=null;
+const colors=['#111111','#e53935','#fb8c00','#fdd835','#2e9e4f','#1e66d0','#7e3fbf','#ec4f9c','#ffffff'],names=['Black','Red','Orange','Yellow','Green','Blue','Purple','Pink','White'];
+function draw(w){ // w: world position
+  art.updateWorldMatrix(true,false);const p=art.worldToLocal(w.clone());
+  if(live!=='draw'&&!live?.p){commit();live={p:[p],color:colors[color],alpha:$('#alpha').value/100,r:$('#size').value/2000};strokes=[...strokes,live];if(!anchor)needAnchor=w.clone();sync()}
+  else if(live.p.at(-1).distanceTo(p)>.008){live.p.push(p);live.dirty=true;sync()}
 }
-$("#alpha").oninput = (e) => setAlpha(e.target.value);
-function tool(e) {
-  erasing = e;
-  $("#er").className = e ? "on" : "";
-  $("#pen").className = e ? "" : "on";
+function erase(hit){ // hit: test on a world position
+  art.updateWorldMatrix(true,false);let changed=false;
+  const next=strokes.flatMap(s=>{const d=[];s.p.forEach((a,i)=>{const b=s.p[i+1]||a,n=Math.max(1,Math.ceil(a.distanceTo(b)/.01));for(let j=0;j<n;j++)d.push(a.clone().lerp(b,j/n))});
+    const h=d.map(q=>hit(art.localToWorld(q.clone())));if(!h.includes(true))return[s];changed=true;
+    const parts=[[]];d.forEach((q,i)=>h[i]?parts.push([]):parts.at(-1).push(q));return parts.filter(p=>p.length>1).map(p=>({...s,p}))});
+  if(changed){if(live!=='erase'){commit();live='erase'}strokes=next;sync()}
 }
-$("#pen").onclick = () => tool(false);
-$("#er").onclick = () => tool(true);
-$("#undo").onclick = undo;
-$("#redo").onclick = redo;
-$("#clear").onclick = clear;
-$("#hide").onclick = (e) => e.target.textContent = document.body.classList.toggle("hidden") ? "Show tools" : "Hide tools";
-$("#save").onclick = async () => {
-  const url = snapshot(1600, "image/png"), file = new File([await (await fetch(url)).blob()], "air-draw.png", { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {
+function wipe(){end();strokes=[];past=[];future=[];sync();anchor?.delete?.();anchor=anchorBase=needAnchor=null;holder.matrix.identity();holder.matrixWorldNeedsUpdate=true;art.position.set(0,0,0);art.rotation.set(0,0,0)}
+function centre(){holder.updateMatrixWorld(true);return new THREE.Box3().setFromObject(art).getBoundingSphere(new THREE.Sphere())}
+// ---- view math
+let view=null; const head=V();
+function toWorld(ndcX,ndcY,z){const P=view.projectionMatrix;return V().set((ndcX+P[8])/P[0]*z,(ndcY+P[9])/P[5]*z,-z).applyMatrix4(new THREE.Matrix4().fromArray(view.transform.matrix))}
+// ---- touch
+let er=false,finger=null;
+function touch(e){if(!view)return;const w=toWorld(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2,$('#depth').value/100);
+  if(!er)return draw(w);const ray=new THREE.Ray(head,w.sub(head).normalize());erase(q=>ray.distanceToPoint(q)<.03)}
+const pad=$('#touch');
+pad.onpointerdown=e=>{if(finger===null&&$('#gate').hidden){finger=e.pointerId;end();touch(e)}};
+pad.onpointermove=e=>{if(e.pointerId===finger)touch(e)};
+pad.onpointerup=pad.onpointercancel=e=>{if(e.pointerId===finger){finger=null;end()}};
+for(const id of['#head','#foot'])$(id).addEventListener('beforexrselect',e=>e.preventDefault());
+// ---- hands, from the WebXR camera image
+let model,binding,src,dst,rb,size='',lastHand=0,seen='',count=0,mode='',pt=null,depth=0,twist=[],cooled=0,fistY=null;
+const off=document.createElement('canvas'),octx=off.getContext('2d');
+async function loadHands(){try{const C='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',v=await import(C+'/vision_bundle.mjs');
+  model=await v.HandLandmarker.createFromOptions(await v.FilesetResolver.forVisionTasks(C+'/wasm'),{runningMode:'VIDEO',numHands:1,baseOptions:{delegate:'CPU',modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'}});say('Hand tracking ready')}
+  catch(e){say('Hand tracking failed to load: '+e.message+'. Touch drawing works.')}}
+function grab(){
+  const gl=renderer.getContext(),tex=binding.getCameraImage(view.camera),W=256,H=Math.round(W*view.camera.height/view.camera.width),old=gl.getParameter(gl.FRAMEBUFFER_BINDING);
+  if(!src){src=gl.createFramebuffer();dst=gl.createFramebuffer();rb=gl.createRenderbuffer()}
+  if(size!==W+'x'+H){size=W+'x'+H;off.width=W;off.height=H;gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,dst);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rb)}
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,src);gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,dst);gl.disable(gl.SCISSOR_TEST);
+  gl.blitFramebuffer(0,0,view.camera.width,view.camera.height,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+  const px=new Uint8Array(W*H*4),img=octx.createImageData(W,H);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,dst);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);octx.putImageData(img,0,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,old);renderer.resetState();
+}
+function lost(){$('#dot').style.display='none';if(finger===null)end();pt=null;fistY=null;seen=mode='';twist=[]}
+function hands(t){
+  if(!model||!binding||!view.camera||t-lastHand<90)return;lastHand=t;grab();
+  const l=model.detectForVideo(off,t).landmarks[0];if(!l)return lost();
+  const W=off.width,H=off.height,d=(a,b)=>Math.hypot((l[a].x-l[b].x)*W,(l[a].y-l[b].y)*H);
+  const[i,m,r,p]=[8,12,16,20].map(k=>d(k,0)>d(k-2,0)*1.15);
+  const g=i&&!m&&!r&&!p?'draw':i&&m&&!r&&!p?'erase':!i&&!m&&!r&&!p?'fist':i&&m&&r&&p?'open':'';
+  count=g===seen?count+1:1;seen=g;if(count>=3)mode=g;
+  const u=mode==='erase'?(l[8].x+l[12].x)/2:l[8].x,v=mode==='erase'?(l[8].y+l[12].y)/2:l[8].y;
+  const z=Math.min(1.2,Math.max(.2,view.projectionMatrix[5]*.09*H/(2*Math.max(d(0,9),1))));depth=pt?depth+(z-depth)*.25:z;
+  pt=pt?[pt[0]+(u-pt[0])*.6,pt[1]+(v-pt[1])*.6]:[u,v];
+  Object.assign($('#dot').style,{display:'block',left:pt[0]*innerWidth+'px',top:pt[1]*innerHeight+'px'});
+  if(mode==='fist'&&g===mode){if(fistY!==null){$('#alpha').value=+$('#alpha').value+(fistY-l[0].y)*250;say('Opacity '+$('#alpha').value+'%')}fistY=l[0].y}else fistY=null;
+  if(mode==='open'&&g===mode){const a=Math.atan2((l[17].y-l[5].y)*H,(l[17].x-l[5].x)*W);twist=[...twist.filter(s=>t-s.t<700),{a,t}];
+    if(t>cooled&&twist.some(s=>Math.abs(Math.atan2(Math.sin(a-s.a),Math.cos(a-s.a)))>1.2)){setColor((color+1)%9);say(names[color]);cooled=t+1500;twist=[]}}else twist=[];
+  if(finger!==null)return;
+  if(g!==mode||(mode!=='draw'&&mode!=='erase'))return end();
+  say(mode==='draw'?'Drawing':'Erasing');const w=toWorld(pt[0]*2-1,1-pt[1]*2,depth);
+  if(mode==='draw')draw(w);else{erase(q=>q.distanceTo(w)<.04)}
+}
+// ---- session
+let session,hitSource,ref;
+async function enter(){
+  try{session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],optionalFeatures:['camera-access','hit-test','anchors'],domOverlay:{root:$('#ui')}});
+    await renderer.xr.setSession(session);ref=renderer.xr.getReferenceSpace()}
+  catch(e){return $('#why').textContent='AR did not start: '+e.message+'. Allow camera access and check that Google Play Services for AR is installed.'}
+  $('#gate').hidden=true;$('#foot').hidden=false;$('#ui').style.background='none';document.body.style.background='none';
+  const has=f=>session.enabledFeatures?.includes(f)??true;
+  if(has('camera-access')){binding=new XRWebGLBinding(session,renderer.getContext());say('Loading hand tracking…');if(!model)loadHands()}else say('Camera frames unavailable, so no hand gestures. Touch drawing works.');
+  try{hitSource=await session.requestHitTestSource({space:await session.requestReferenceSpace('viewer')})}catch{hitSource=null}
+  session.onend=()=>{wipe();playing=false;view=null;binding=null;src=null;size='';lost();$('#gate').hidden=false;$('#foot').hidden=true;document.body.style.background=''};
+  renderer.setAnimationLoop((t,frame)=>{
+    if(!frame)return;const pose=frame.getViewerPose(ref);
+    if(!pose){view=null;lost();say('Tracking lost. Move the phone slowly in a lit, textured room.');return}
+    view=pose.views[0];head.copy(view.transform.position);
+    const h=hitSource&&frame.getHitTestResults(hitSource)[0];reticle.visible=!!h;if(h)reticle.matrix.fromArray(h.getPose(ref).transform.matrix);
+    if(needAnchor&&frame.createAnchor){const a=needAnchor;needAnchor=null;frame.createAnchor(new XRRigidTransform(a),ref).then(x=>anchor=x).catch(()=>{})}
+    if(anchor&&frame.trackedAnchors?.has(anchor)){const p=frame.getPose(anchor.anchorSpace,ref);if(p){const m=new THREE.Matrix4().fromArray(p.transform.matrix);anchorBase??=m.clone().invert();holder.matrix.multiplyMatrices(m,anchorBase);holder.matrixWorldNeedsUpdate=true}}
+    try{hands(t)}catch(e){model=null;renderer.resetState();say('Hand tracking stopped: '+e.message)}
+    renderer.render(scene,eye);
   });
-  Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
-};
-var touch = (e) => move(e.offsetX, e.offsetY, erasing ? "erase" : "draw", style());
-cv.onpointerdown = (e) => {
-  if (pointer !== null) return;
-  pointer = e.pointerId;
-  cv.setPointerCapture(pointer);
-  end();
-  touch(e);
-};
-cv.onpointermove = (e) => {
-  if (e.pointerId === pointer) touch(e);
-};
-cv.onpointerup = cv.onpointercancel = (e) => {
-  if (e.pointerId === pointer) {
-    pointer = null;
-    end();
-  }
-};
-var handFade = 0;
-init({
-  say,
-  lost: () => {
-    $("#dot").style.display = "none";
-    if (pointer === null) end();
-  },
-  color: () => {
-    setColor((color + 1) % 9);
-    say(Object.keys(colors)[color]);
-  },
-  opacity: (d) => {
-    setAlpha(+$("#alpha").value + d);
-    say("Opacity " + $("#pct").textContent);
-  },
-  hand: ([nx, ny], mode2) => {
-    const x = nx * cv.clientWidth, y = ny * cv.clientHeight, dot = $("#dot");
-    Object.assign(dot.style, { display: "block", left: x + "px", top: y + "px" });
-    if (mode2 && performance.now() > handFade) {
-      handFade = performance.now() + 500;
-      say({ draw: "Drawing", erase: "Erasing", fist: "Move fist for opacity", open: "Twist for color" }[mode2], 600);
-    }
-    if (pointer !== null) return;
-    mode2 === "draw" || mode2 === "erase" ? move(x, y, mode2, style()) : end();
-  }
-});
-$("#camBtn").onclick = () => active() ? stop() : start();
-$("#flip").onclick = flip;
-var target;
-var left = 0;
-var score = 0;
-var round = 0;
-var playing = false;
-var ai = false;
-var sent = -1;
-var busy = false;
-var wrong = [];
-var log = [];
-var tick = 0;
-var open = false;
-var recent = [];
-try {
-  recent = JSON.parse(localStorage.recent || "[]");
-} catch {
 }
-var cats = [];
-var showBot = () => $("#bot").textContent = open ? log.join("\n") || "No guesses yet" : log.at(-1) || (ai ? "Bot is watching" : "AI guessing is not set up");
-var bot = (t) => {
-  log.push(t);
-  showBot();
-};
-$("#bot").onclick = () => {
-  open = !open;
-  showBot();
-};
-var api = "";
-try {
-  api = localStorage.aiUrl || "";
-} catch {
-}
-async function connect() {
-  ai = false;
-  if (api) try {
-    ai = (await (await fetch(api + "/api/status", { signal: AbortSignal.timeout(6e4) })).json()).ai === true;
-  } catch {
-  }
-  log = [];
-  showBot();
-  if (!ai) bot(api ? "AI unavailable: that backend did not respond. You can still draw." : "AI guessing is not set up. You can still draw.");
-}
-$("#aiBtn").onclick = () => {
-  const u = prompt("Backend address (https://…). Leave empty to turn AI off. Never paste an API key.", api);
-  if (u === null) return;
-  if (u.trim() && !u.trim().startsWith("https://")) return say("Enter an https:// address", 3e3);
-  api = u.trim().replace(/\/+$/, "");
-  try {
-    localStorage.aiUrl = api;
-  } catch {
-  }
-  connect();
-};
-connect();
-function next() {
-  const level = +$("#level").value;
-  const pool = prompts.filter((p) => p.level === level && !recent.includes(p.word) && !cats.includes(p.cat));
-  target = pool[Math.random() * pool.length | 0];
-  recent = [...recent, target.word].slice(-60);
-  try {
-    localStorage.recent = JSON.stringify(recent);
-  } catch {
-  }
-  cats.push(target.cat);
-  if (cats.length > 5) cats.shift();
-  reset();
-  left = 60;
-  round++;
-  playing = true;
-  sent = version;
-  wrong = [];
-  log = ai ? [] : ["AI guessing is off, so no one can score"];
-  tick = 0;
-  showBot();
-  $("#word").textContent = `Round ${round}: draw ${target.word}`;
-  $("#time").textContent = left;
-  $("#start").textContent = "Skip";
-}
-function finish(won) {
-  playing = false;
-  end();
-  const pts = won ? 100 + left * 5 : 0;
-  score += pts;
-  $("#score").textContent = score + " pts";
-  $("#word").textContent = won ? `Got it: ${target.word}! +${pts}` : `Time's up: ${target.word}`;
-  $("#start").textContent = "Next round";
-  if (won) {
-    document.body.classList.add("win");
-    setTimeout(() => document.body.classList.remove("win"), 1300);
-    navigator.vibrate?.(150);
-  }
-}
-$("#start").onclick = next;
-$("#word").onclick = () => {
-  if (!playing && round) {
-    score = round = 0;
-    $("#score").textContent = "0 pts";
-    next();
-  }
-};
-var norm = (s) => String(s).toLowerCase().replace(/^(a|an|the) /, "").replace(/[^a-z]/g, "").replace(/s$/, "");
-async function guess() {
-  if (!ai || busy || version === sent || strokes.reduce((n, s) => n + s.p.length, 0) < 15) return;
-  busy = true;
-  sent = version;
-  const r = round;
-  try {
-    const res = await fetch(api + "/api/guess", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      signal: AbortSignal.timeout(15e3),
-      body: JSON.stringify({ image: snapshot(512, "image/jpeg").split(",")[1], category: target.cat, previous: wrong })
-    });
-    const j = await res.json();
-    if (!res.ok) throw new Error(j.error);
-    if (r !== round || !playing || !j.guess || wrong.includes(norm(j.guess))) return;
-    const ok = norm(j.guess) === norm(target.word);
-    bot(`Bot: ${ok ? "I got it! It's " + target.word + "!" : j.comment} (${j.confidence}%)`);
-    ok ? finish(true) : wrong.push(norm(j.guess));
-  } catch (e) {
-    if (r === round) bot("AI error: " + e.message);
-  } finally {
-    busy = false;
-  }
-}
-setInterval(() => {
-  if (!playing || document.hidden) return;
-  $("#time").textContent = --left;
-  if (left <= 0) return finish(false);
-  if (++tick % 4 === 0) guess();
-}, 1e3);
+$('#enter').onclick=enter;$('#exit').onclick=()=>session.end();
+(async()=>{let ok=false;try{ok=await navigator.xr?.isSessionSupported('immersive-ar')}catch{}
+  say(ok?'AR supported':'AR unavailable');$('#enter').disabled=!ok;
+  $('#why').textContent=ok?'Tap Start AR and allow camera access. Draw with your free hand in front of the rear camera.':!isSecureContext?'AR needs an HTTPS address, such as GitHub Pages.':'This browser cannot run WebXR AR. Use Chrome on an ARCore-compatible Android phone. iPhone Safari does not support it.'})();
+// ---- tools
+function setColor(i){end();color=i;[...$('#colors').children].forEach((b,j)=>b.className=i===j?'on':'')}
+colors.forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.ariaLabel=names[i];b.onclick=()=>setColor(i);$('#colors').append(b)});setColor(0);
+$('#er').onclick=()=>{er=!er;$('#er').className=er?'on':''};
+$('#undo').onclick=()=>{end();if(past.length){future.push(strokes);strokes=past.pop();sync()}};
+$('#redo').onclick=()=>{end();if(future.length){past.push(strokes);strokes=future.pop();sync()}};
+$('#clear').onclick=()=>{end();commit();strokes=[];sync()};
+$('#hide').onclick=e=>e.target.textContent=$('#ui').classList.toggle('hide')?'Show tools':'Hide tools';
+function shift(delta){art.position.add(delta.applyMatrix3(new THREE.Matrix3().setFromMatrix4(holder.matrix).invert()))}
+$('#place').onclick=()=>{if(!strokes.length||!view)return;const s=centre(),to=reticle.visible?V().setFromMatrixPosition(reticle.matrix).add(V().set(0,s.radius,0)):toWorld(0,0,.7);shift(to.sub(s.center))};
+$('#rot').onclick=()=>{if(!strokes.length)return;const a=centre().center;art.rotation.y+=Math.PI/6;shift(a.sub(centre().center))};
+let shot;
+function picture(px){ // renders the real strokes, framed from the viewer's side
+  shot??=new THREE.WebGLRenderer({preserveDrawingBuffer:true,antialias:true});shot.setSize(px,px,false);
+  const s=centre(),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,50);sc.background=new THREE.Color('#9aa0a6');sc.add(holder.clone());
+  cam.position.copy(head).sub(s.center).normalize().multiplyScalar(s.radius/Math.sin(Math.PI/9)).add(s.center);cam.lookAt(s.center);shot.render(sc,cam);return shot.domElement.toDataURL('image/jpeg',.8)}
+$('#save').onclick=()=>{if(!strokes.length)return say('Nothing to save yet');picture(1024);shot.domElement.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='air-draw.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});say('PNG sent to downloads')};
+// ---- AI and game
+let api='';try{api=localStorage.aiUrl||''}catch{}
+let ai=false,log=[],open=false,target,left=0,score=0,round=0,playing=false,busy=false,sent=0,wrong=[],tick=0,recent=[],cats=[];
+try{recent=JSON.parse(localStorage.recent||'[]')}catch{}
+const showBot=()=>$('#bot').textContent=open?log.join(' | ')||'No guesses yet':log.at(-1)||(ai?'Bot is watching':'AI guessing is not set up');
+const bot=t=>{log.push(t);showBot()};$('#bot').onclick=()=>{open=!open;showBot()};
+async function connect(){ai=false;if(api)try{ai=(await(await fetch(api+'/api/status',{signal:AbortSignal.timeout(60000)})).json()).ai===true}catch{}log=[];if(api&&!ai)log=['AI backend did not respond'];showBot()}
+$('#aiBtn').onclick=()=>{const u=prompt('Backend address (https://…). Empty turns AI off. Never paste an API key.',api);if(u===null)return;if(u&&!u.startsWith('https://'))return say('Use an https:// address');api=u.replace(/\/+$/,'');try{localStorage.aiUrl=api}catch{}connect()};connect();
+$('#start').onclick=()=>{const level=+$('#level').value,pool=prompts.filter(p=>p.level===level&&!recent.includes(p.word)&&!cats.includes(p.cat));
+  target=pool[Math.random()*pool.length|0];recent=[...recent,target.word].slice(-60);cats=[...cats,target.cat].slice(-5);try{localStorage.recent=JSON.stringify(recent)}catch{}
+  wipe();playing=true;left=60;round++;sent=version;wrong=[];tick=0;log=ai?[]:['AI is off, so no one can score'];showBot();$('#start').textContent='Skip'};
+const norm=s=>String(s).toLowerCase().replace(/^(a|an|the) /,'').replace(/[^a-z]/g,'').replace(/s$/,'');
+function finish(won){playing=false;end();const p=won?100+left*5:0;score+=p;$('#word').textContent=(won?'Got it: ':"Time's up: ")+target.word+`. ${score} pts`;$('#start').textContent='Next round'}
+async function guess(){if(!ai||busy||version===sent||!strokes.length)return;busy=true;sent=version;const r=round;
+  try{const res=await fetch(api+'/api/guess',{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(15000),body:JSON.stringify({image:picture(512).split(',')[1],category:target.cat,previous:wrong})});
+    const j=await res.json();if(!res.ok)throw Error(j.error);if(r!==round||!playing||!j.guess||wrong.includes(norm(j.guess)))return;
+    const ok=norm(j.guess)===norm(target.word);bot(`Bot: ${ok?"I got it!":j.comment} (${j.confidence}%)`);ok?finish(true):wrong.push(norm(j.guess))}
+  catch(e){bot('AI error: '+e.message)}finally{busy=false}}
+setInterval(()=>{if(!playing||document.hidden||!view)return;left--;if(left<=0)return finish(false);$('#word').textContent=`Draw ${target.word}  ${left}s  ${score} pts`;if(++tick%4===0)guess()},1000);
 </script></body></html>
